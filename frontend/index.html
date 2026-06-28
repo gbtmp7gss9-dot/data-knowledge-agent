@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>数字数据知识库构建与分析智能体</title>
+  <style>
+    :root{--bg:#f5f7fa;--panel:#fff;--panel2:#f9fafc;--line:#d8dee8;--ink:#172033;--muted:#687386;--blue:#315f7c;--green:#477866;--gold:#8a6f3c;--red:#9a5a5a}
+    *{box-sizing:border-box} body{margin:0;background:var(--bg);color:var(--ink);font-family:"Microsoft YaHei","Segoe UI",Arial,sans-serif}
+    button,input,textarea,select{font:inherit} button{cursor:pointer}
+    .top{background:#fff;border-bottom:1px solid var(--line);padding:18px 28px;display:flex;align-items:center;justify-content:space-between;gap:18px;position:sticky;top:0;z-index:5}
+    .brand b{display:block;font-size:22px}.brand span{display:block;color:var(--muted);font-size:13px;margin-top:4px}
+    .run{border:0;border-radius:6px;background:#23364a;color:#fff;padding:10px 16px;font-weight:700}.ghost{background:#fff;color:#23364a;border:1px solid var(--line)}
+    .metric{background:#fff;border:1px solid var(--line);border-radius:8px;padding:12px}.metric b{display:block;font-size:22px;color:#23364a}.metric span{font-size:12px;color:var(--muted)}
+    .panel{background:#fff;border:1px solid var(--line);border-radius:8px}.panel h2,.panel h3{margin:0 0 10px}.muted{color:var(--muted)} ul{margin:0;padding-left:18px} li{margin:6px 0;line-height:1.55}
+    .log{font-family:Consolas,monospace;background:#f0f3f7;border:1px solid var(--line);border-radius:6px;padding:10px;color:#3e4857;white-space:pre-wrap}
+    .pill{display:inline-flex;align-items:center;border:1px solid var(--line);border-radius:999px;padding:4px 9px;background:#fff;color:#4c5667;font-size:12px}
+    .bar{height:8px;border-radius:999px;background:#e8edf3;overflow:hidden}.bar i{display:block;height:100%;background:#506b84}
+    table{width:100%;border-collapse:collapse} th,td{border-bottom:1px solid var(--line);padding:9px;text-align:left;vertical-align:top} th{font-size:12px;color:#566273;background:#f8fafc}
+    @media(max-width:980px){.top{position:static;align-items:flex-start;flex-direction:column}.hide-mobile{display:none!important}}
+    
+.data{padding:18px 24px;display:grid;grid-template-columns:1.2fr .8fr;gap:14px}.schema{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}.field{border:1px solid var(--line);border-radius:8px;padding:10px;background:#fff}.foundry{display:grid;grid-template-columns:260px 1fr;gap:14px}.index-hit{border:1px solid var(--line);border-radius:8px;background:#fbfcfe;padding:10px;margin-bottom:8px}
+@media(max-width:1100px){.data,.foundry{grid-template-columns:1fr}.schema{grid-template-columns:1fr 1fr}}
+  </style>
+</head>
+<body>
+<div class="top"><div class="brand"><b>数字数据知识库构建与分析智能体</b><span>数据目录 · 语义索引 · 指标口径</span></div><button class="run" onclick="run()">构建知识库</button></div>
+<main class="data"><section style="display:grid;gap:14px"><div class="panel" style="padding:14px"><h2>数据资产画像</h2><div class="schema" id="schema"></div></div><div class="panel" style="padding:14px"><h2>区域指标与服务风险</h2><div id="regions"></div></div><div class="panel" style="padding:14px"><h2>相关性矩阵</h2><div id="corr"></div></div></section><aside style="display:grid;gap:14px"><div class="panel" style="padding:14px"><h2>语义查询</h2><textarea id="query" style="width:100%;height:90px;border:1px solid var(--line);border-radius:6px;padding:10px">区域 销售 服务风险</textarea><button class="run" onclick="run()">刷新索引</button><div id="hits" style="margin-top:12px"></div></div><div class="panel" style="padding:14px"><h2>质量检查</h2><div id="quality"></div></div><div class="panel" style="padding:14px"><h2>建议</h2><ul id="recs"></ul><h2>日志</h2><div class="log" id="logs"></div></div></aside></main>
+<script>
+function table(rows){if(!rows?.length)return '';const keys=Object.keys(rows[0]);return '<table><thead><tr>'+keys.map(k=>'<th>'+k+'</th>').join('')+'</tr></thead><tbody>'+rows.map(r=>'<tr>'+keys.map(k=>'<td>'+r[k]+'</td>').join('')+'</tr>').join('')+'</tbody></table>'}
+async function run(){const d=await (await fetch('/api/analyze',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({query:query.value})})).json();schema.innerHTML=d.schema_profile.map(f=>'<div class="field"><b>'+f.field+'</b><p class="muted">'+f.dtype+' · unique '+f.unique+'</p><p>sample: '+f.sample+'</p></div>').join('');regions.innerHTML=table(d.region_table);corr.innerHTML=table(d.correlation_matrix);hits.innerHTML=d.semantic_hits.map(h=>'<div class="index-hit"><b>'+h.name+'</b><span class="pill">score '+h.score+'</span><p>'+h.text+'</p></div>').join('');quality.innerHTML=d.quality_checks.map(q=>'<div class="index-hit"><b>'+q.check+'</b><span class="pill">'+q.status+'</span><p>'+q.detail+'</p></div>').join('');recs.innerHTML=d.recommendations.map(x=>'<li>'+x+'</li>').join('');logs.textContent=d.logs.join('\n');}
+</script></body>
+</html>
